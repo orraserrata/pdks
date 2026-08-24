@@ -11,7 +11,7 @@ import {
   PART_TIME_IZIN_ESIK_GUN,
 } from "../utils/yillikIzin";
 import LoadingSpinner from "./LoadingSpinner";
-import { generateYillikIzinBelgesi } from "../utils/yillikIzinBelgesi";
+import { generateYillikIzinBelgesi, ADRES_MAX } from "../utils/yillikIzinBelgesi";
 
 function parseLocalDate(dateStr) {
   if (!dateStr) return null;
@@ -47,6 +47,9 @@ export default function IzinTalepleri() {
   const [formIzinTipi, setFormIzinTipi] = useState("");
   const [formAciklama, setFormAciklama] = useState("");
   const [formGorev, setFormGorev] = useState("");
+  const [formTcKimlik, setFormTcKimlik] = useState("");
+  const [formTelefon, setFormTelefon] = useState("");
+  const [formAdres, setFormAdres] = useState("");
   const [formLoading, setFormLoading] = useState(false);
   const [belgeLoading, setBelgeLoading] = useState(false);
   const [formError, setFormError] = useState("");
@@ -240,6 +243,9 @@ export default function IzinTalepleri() {
         setFormIzinTipi("");
         setFormAciklama("");
         setFormGorev("");
+        setFormTcKimlik("");
+        setFormTelefon("");
+        setFormAdres("");
         alert("İzin talebiniz başarıyla gönderildi. Admin onayı bekleniyor.");
         loadTalepler();
       }
@@ -756,6 +762,18 @@ export default function IzinTalepleri() {
       setFormError("Belge oluşturmak için görev bilgisini doldurun.");
       return;
     }
+    if (!formTcKimlik.trim()) {
+      setFormError("Belge oluşturmak için TC kimlik numarasını doldurun.");
+      return;
+    }
+    if (!formTelefon.trim()) {
+      setFormError("Belge oluşturmak için telefon numarasını doldurun.");
+      return;
+    }
+    if (!formAdres.trim()) {
+      setFormError("Belge oluşturmak için adres bilgisini doldurun.");
+      return;
+    }
 
     const sure = getIzinGunSayisi();
     if (!sure) {
@@ -770,6 +788,9 @@ export default function IzinTalepleri() {
       await generateYillikIzinBelgesi({
         adSoyad,
         gorev: formGorev,
+        tcKimlik: formTcKimlik,
+        telefon: formTelefon,
+        adres: formAdres,
         baslangic: formBaslangic,
         bitis: formBitis,
         sure,
@@ -939,22 +960,80 @@ export default function IzinTalepleri() {
               </div>
 
               {formIzinTipi === "yillik_izin" && (
-                <div style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: "180px" }}>
-                  <label style={{ fontSize: "14px", fontWeight: "600", color: "#374151" }}>Görevi *</label>
-                  <input
-                    type="text"
-                    value={formGorev}
-                    onChange={(e) => setFormGorev(e.target.value)}
-                    placeholder="Örn: Fırın Ustası"
-                    style={{
-                      padding: "8px 12px",
-                      border: "1px solid #d1d5db",
-                      borderRadius: "6px",
-                      fontSize: "14px",
-                      backgroundColor: "white",
-                    }}
-                  />
-                </div>
+                <>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: "180px" }}>
+                    <label style={{ fontSize: "14px", fontWeight: "600", color: "#374151" }}>Görevi *</label>
+                    <input
+                      type="text"
+                      value={formGorev}
+                      onChange={(e) => setFormGorev(e.target.value)}
+                      placeholder="Örn: Fırın Ustası"
+                      style={{
+                        padding: "8px 12px",
+                        border: "1px solid #d1d5db",
+                        borderRadius: "6px",
+                        fontSize: "14px",
+                        backgroundColor: "white",
+                      }}
+                    />
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: "160px" }}>
+                    <label style={{ fontSize: "14px", fontWeight: "600", color: "#374151" }}>TC Kimlik No *</label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={formTcKimlik}
+                      onChange={(e) => setFormTcKimlik(e.target.value.replace(/\D/g, "").slice(0, 11))}
+                      placeholder="11 haneli"
+                      maxLength={11}
+                      style={{
+                        padding: "8px 12px",
+                        border: "1px solid #d1d5db",
+                        borderRadius: "6px",
+                        fontSize: "14px",
+                        backgroundColor: "white",
+                      }}
+                    />
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: "150px" }}>
+                    <label style={{ fontSize: "14px", fontWeight: "600", color: "#374151" }}>Telefon *</label>
+                    <input
+                      type="tel"
+                      value={formTelefon}
+                      onChange={(e) => setFormTelefon(e.target.value.slice(0, 20))}
+                      placeholder="05xx xxx xx xx"
+                      style={{
+                        padding: "8px 12px",
+                        border: "1px solid #d1d5db",
+                        borderRadius: "6px",
+                        fontSize: "14px",
+                        backgroundColor: "white",
+                      }}
+                    />
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "4px", flex: 1, minWidth: "220px" }}>
+                    <label style={{ fontSize: "14px", fontWeight: "600", color: "#374151" }}>
+                      Adres *{" "}
+                      <span style={{ fontWeight: 400, color: "#6b7280", fontSize: "12px" }}>
+                        ({formAdres.length}/{ADRES_MAX})
+                      </span>
+                    </label>
+                    <input
+                      type="text"
+                      value={formAdres}
+                      onChange={(e) => setFormAdres(e.target.value.slice(0, ADRES_MAX))}
+                      placeholder="Maks. 70 karakter"
+                      maxLength={ADRES_MAX}
+                      style={{
+                        padding: "8px 12px",
+                        border: "1px solid #d1d5db",
+                        borderRadius: "6px",
+                        fontSize: "14px",
+                        backgroundColor: "white",
+                      }}
+                    />
+                  </div>
+                </>
               )}
 
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>

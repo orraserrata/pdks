@@ -5,6 +5,8 @@ import { saveAs } from "file-saver";
 const KURUM =
   "LULUS ARTISAN FIRIN GIDA SANAYI VE TICARET ANONIM SIRKETI";
 
+const ADRES_MAX = 70;
+
 function formatTrDate(yyyyMmDd) {
   if (!yyyyMmDd) return "";
   const [y, m, d] = yyyyMmDd.split("-");
@@ -30,6 +32,9 @@ function toLastLeaveDay(exclusiveBitisYmd) {
 export async function generateYillikIzinBelgesi({
   adSoyad,
   gorev,
+  tcKimlik,
+  telefon,
+  adres,
   baslangic,
   bitis,
   sure,
@@ -45,12 +50,21 @@ export async function generateYillikIzinBelgesi({
     paragraphLoop: true,
     linebreaks: true,
     delimiters: { start: "{", end: "}" },
+    // tire içeren tag'ler (tc-kimlik) için
+    parser: (tag) => ({
+      get: (scope) => (scope == null ? "" : scope[tag]),
+    }),
   });
+
+  const adresClean = String(adres || "").trim().slice(0, ADRES_MAX);
 
   doc.render({
     kurum: KURUM,
     ad_soyad: adSoyad || "",
     gorev: (gorev || "").trim(),
+    "tc-kimlik": String(tcKimlik || "").trim(),
+    telefon: String(telefon || "").trim(),
+    adres: adresClean,
     baslangic: formatTrDate(baslangic),
     bitis: formatTrDate(toLastLeaveDay(bitis)),
     sure: sure != null ? String(sure) : "",
@@ -69,3 +83,5 @@ export async function generateYillikIzinBelgesi({
 
   saveAs(out, `Yillik_Izin_Dilekcesi_${safeName || "belge"}.docx`);
 }
+
+export { ADRES_MAX };
