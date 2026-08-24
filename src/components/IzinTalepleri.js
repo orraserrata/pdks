@@ -214,7 +214,7 @@ export default function IzinTalepleri() {
     }
 
     if (formBitis <= formBaslangic) {
-      setFormError("Bitiş tarihi başlangıç tarihinden sonra olmalıdır.");
+      setFormError("İş başı tarihi, izin başlangıç tarihinden sonra olmalıdır.");
       return;
     }
 
@@ -751,11 +751,11 @@ export default function IzinTalepleri() {
       return;
     }
     if (!formBaslangic || !formBitis) {
-      setFormError("Belge oluşturmak için başlangıç ve bitiş tarihlerini seçin.");
+      setFormError("Belge oluşturmak için izin başlangıç ve iş başı tarihlerini seçin.");
       return;
     }
     if (formBitis <= formBaslangic) {
-      setFormError("Bitiş tarihi başlangıç tarihinden sonra olmalıdır.");
+      setFormError("İş başı tarihi, izin başlangıç tarihinden sonra olmalıdır.");
       return;
     }
     if (!formGorev.trim()) {
@@ -892,7 +892,7 @@ export default function IzinTalepleri() {
               </div>
 
               <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                <label style={{ fontSize: "14px", fontWeight: "600", color: "#374151" }}>Başlangıç Tarihi *</label>
+                <label style={{ fontSize: "14px", fontWeight: "600", color: "#374151" }}>İzin Başlangıç Tarihi *</label>
                 <input
                   type="date"
                   value={formBaslangic}
@@ -916,10 +916,7 @@ export default function IzinTalepleri() {
 
               <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                 <label style={{ fontSize: "14px", fontWeight: "600", color: "#374151" }}>
-                  Bitiş Tarihi *
-                  <span style={{ fontWeight: "400", color: "#6b7280", marginLeft: "6px", fontSize: "12px" }}>
-                    (son izin gününün ertesi günü)
-                  </span>
+                  İş Başı Tarihi *
                   {izinGunSayisi && (
                     <span style={{ fontWeight: "400", color: "#6b7280", marginLeft: "6px" }}>
                       ({izinGunSayisi} gün)
