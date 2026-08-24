@@ -172,7 +172,23 @@ export async function generateIzinBelgesi({
   doc.text(`Ad Soyad : ${adSoyad || "_________________________"}`, col1, y);
   doc.text("Ad Soyad : _________________________", col2, y);
 
-  doc.save(`${meta.dosyaOnEk}_${safeName || "belge"}.pdf`);
+  const filename = `${meta.dosyaOnEk}_${safeName || "belge"}.pdf`;
+  const blob = doc.output("blob");
+  const file = new File([blob], filename, { type: "application/pdf" });
+
+  // Telefonda sadece dosya paylaş (url/bağlantı ekleme)
+  if (typeof navigator !== "undefined" && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: filename });
+      return;
+    } catch (err) {
+      // Kullanıcı iptal ettiyse indirme yapma
+      if (err?.name === "AbortError") return;
+      // Share başarısızsa indirmeye düş
+    }
+  }
+
+  doc.save(filename);
 }
 
 /** @deprecated use generateIzinBelgesi({ tip: "yillik_izin", ... }) */
