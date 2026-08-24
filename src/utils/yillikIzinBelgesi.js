@@ -1,9 +1,11 @@
-import html2pdf from "html2pdf.js";
+import { jsPDF } from "jspdf";
 
 const KURUM =
   "LULUS ARTISAN FIRIN GIDA SANAYI VE TICARET ANONIM SIRKETI";
 
 const ADRES_MAX = 70;
+
+let fontsReady = null;
 
 function formatTrDate(yyyyMmDd) {
   if (!yyyyMmDd) return "";
@@ -11,12 +13,41 @@ function formatTrDate(yyyyMmDd) {
   return `${d}.${m}.${y}`;
 }
 
-function escapeHtml(value) {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+function arrayBufferToBase64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  const chunk = 0x8000;
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+async function loadFonts(doc) {
+  if (!fontsReady) {
+    fontsReady = (async () => {
+      const [regularBuf, boldBuf] = await Promise.all([
+        fetch(`${process.env.PUBLIC_URL || ""}/fonts/DejaVuSans.ttf`).then((r) => {
+          if (!r.ok) throw new Error("PDF fontu yüklenemedi (DejaVuSans).");
+          return r.arrayBuffer();
+        }),
+        fetch(`${process.env.PUBLIC_URL || ""}/fonts/DejaVuSans-Bold.ttf`).then((r) => {
+          if (!r.ok) throw new Error("PDF fontu yüklenemedi (DejaVuSans-Bold).");
+          return r.arrayBuffer();
+        }),
+      ]);
+      return {
+        regular: arrayBufferToBase64(regularBuf),
+        bold: arrayBufferToBase64(boldBuf),
+      };
+    })();
+  }
+
+  const fonts = await fontsReady;
+  doc.addFileToVFS("DejaVuSans.ttf", fonts.regular);
+  doc.addFileToVFS("DejaVuSans-Bold.ttf", fonts.bold);
+  doc.addFont("DejaVuSans.ttf", "DejaVuSans", "normal");
+  doc.addFont("DejaVuSans-Bold.ttf", "DejaVuSans", "bold");
 }
 
 /**
@@ -40,67 +71,83 @@ export async function generateYillikIzinBelgesi({
     .replace(/\s+/g, "_")
     .replace(/[^a-zA-Z0-9çÇğĞıİöÖşŞüÜ_-]/g, "");
 
-  const container = document.createElement("div");
-  container.style.cssText =
-    "position:fixed;left:-10000px;top:0;width:210mm;background:#fff;color:#000;";
-  container.innerHTML = `
-    <div style="font-family:'Times New Roman',Times,serif;font-size:12pt;line-height:1.45;padding:24px 28px;color:#000;">
-      <h1 style="text-align:center;font-size:16pt;letter-spacing:0.5px;margin:0 0 28px;">YILLIK İZİN DİLEKÇESİ</h1>
+  const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
+  await loadFonts(doc);
 
-      <div style="margin:0 0 10px;"><b>Kurum/Kuruluş :</b> ${escapeHtml(KURUM)}</div>
-      <div style="margin:0 0 10px;"><b>Adı Soyadı :</b> ${escapeHtml(adSoyad)}</div>
-      <div style="margin:0 0 10px;"><b>TC Kimlik Numarası :</b> ${escapeHtml(tcKimlik)}</div>
-      <div style="margin:0 0 10px;"><b>Telefon Numarası :</b> ${escapeHtml(telefon)}</div>
-      <div style="margin:0 0 10px;"><b>Adres :</b> ${escapeHtml(adresClean)}</div>
-      <div style="margin:0 0 10px;"><b>Görevi :</b> ${escapeHtml(gorev)}</div>
+  const left = 20;
+  const right = 190;
+  const maxWidth = right - left;
+  let y = 24;
 
-      <div style="margin:18px 0;">
-        <div style="margin:0 0 10px;"><b>Konu :</b> Yıllık İzin Talebi</div>
-        <div style="margin:0 0 10px;"><b>Açıklamalar :</b></div>
-        <div style="margin:0 0 10px;">
-          Yukarıda bilgileri verilen çalışan olarak, yasal haklarım çerçevesinde yıllık izin kullanmak istediğimi arz ederim.
-        </div>
-      </div>
+  const setNormal = (size = 11) => {
+    doc.setFont("DejaVuSans", "normal");
+    doc.setFontSize(size);
+  };
+  const setBold = (size = 11) => {
+    doc.setFont("DejaVuSans", "bold");
+    doc.setFontSize(size);
+  };
 
-      <div style="margin:18px 0;">
-        <div style="margin:0 0 10px;"><b>İzin Süresi :</b> ${escapeHtml(sure != null ? `${sure} gün` : "")}</div>
-        <div style="margin:0 0 10px;"><b>İzin Başlangıç Tarihi :</b> ${escapeHtml(formatTrDate(baslangic))}</div>
-        <div style="margin:0 0 10px;"><b>İş Başı Tarihi :</b> ${escapeHtml(formatTrDate(bitis))}</div>
-      </div>
+  const line = (label, value) => {
+    setBold(11);
+    const labelText = `${label} `;
+    doc.text(labelText, left, y);
+    const labelW = doc.getTextWidth(labelText);
+    setNormal(11);
+    const valueLines = doc.splitTextToSize(String(value ?? ""), maxWidth - labelW);
+    doc.text(valueLines, left + labelW, y);
+    y += Math.max(1, valueLines.length) * 6.2;
+  };
 
-      <div style="margin:0 0 10px;">Bilgilerinize arz ederim.</div>
+  setBold(16);
+  doc.text("YILLIK İZİN DİLEKÇESİ", 105, y, { align: "center" });
+  y += 14;
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:36px;">
-        <div>
-          <div style="font-weight:700;margin-bottom:18px;">İzin Talep Eden</div>
-          <div style="margin:12px 0;">İmza : _________________________</div>
-          <div style="margin:12px 0;">Ad Soyad : ${escapeHtml(adSoyad || "_________________________")}</div>
-        </div>
-        <div>
-          <div style="font-weight:700;margin-bottom:18px;">Yönetici Onayı</div>
-          <div style="margin:12px 0;">İmza : _________________________</div>
-          <div style="margin:12px 0;">Ad Soyad : _________________________</div>
-        </div>
-      </div>
-    </div>
-  `;
+  line("Kurum/Kuruluş :", KURUM);
+  line("Adı Soyadı :", adSoyad || "");
+  line("TC Kimlik Numarası :", tcKimlik || "");
+  line("Telefon Numarası :", telefon || "");
+  line("Adres :", adresClean || "");
+  line("Görevi :", gorev || "");
 
-  document.body.appendChild(container);
+  y += 4;
+  line("Konu :", "Yıllık İzin Talebi");
 
-  try {
-    await html2pdf()
-      .set({
-        margin: [12, 12, 12, 12],
-        filename: `Yillik_Izin_Dilekcesi_${safeName || "belge"}.pdf`,
-        image: { type: "jpeg", quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
-        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-      })
-      .from(container)
-      .save();
-  } finally {
-    container.remove();
-  }
+  setBold(11);
+  doc.text("Açıklamalar :", left, y);
+  y += 7;
+  setNormal(11);
+  const aciklama =
+    "Yukarıda bilgileri verilen çalışan olarak, yasal haklarım çerçevesinde yıllık izin kullanmak istediğimi arz ederim.";
+  const aciklamaLines = doc.splitTextToSize(aciklama, maxWidth);
+  doc.text(aciklamaLines, left, y);
+  y += aciklamaLines.length * 6.2 + 4;
+
+  line("İzin Süresi :", sure != null ? `${sure} gün` : "");
+  line("İzin Başlangıç Tarihi :", formatTrDate(baslangic));
+  line("İş Başı Tarihi :", formatTrDate(bitis));
+
+  y += 4;
+  setNormal(11);
+  doc.text("Bilgilerinize arz ederim.", left, y);
+  y += 16;
+
+  const col1 = left;
+  const col2 = 110;
+
+  setBold(11);
+  doc.text("İzin Talep Eden", col1, y);
+  doc.text("Yönetici Onayı", col2, y);
+  y += 10;
+
+  setNormal(11);
+  doc.text("İmza : _________________________", col1, y);
+  doc.text("İmza : _________________________", col2, y);
+  y += 8;
+  doc.text(`Ad Soyad : ${adSoyad || "_________________________"}`, col1, y);
+  doc.text("Ad Soyad : _________________________", col2, y);
+
+  doc.save(`Yillik_Izin_Dilekcesi_${safeName || "belge"}.pdf`);
 }
 
 export { ADRES_MAX };
