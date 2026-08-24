@@ -3,7 +3,25 @@ import { jsPDF } from "jspdf";
 const KURUM =
   "LULUS ARTISAN FIRIN GIDA SANAYI VE TICARET ANONIM SIRKETI";
 
-const ADRES_MAX = 70;
+const ADRES_MAX = 80;
+const TELEFON_MAX = 11;
+
+const BELGE_TIPLERI = {
+  yillik_izin: {
+    baslik: "YILLIK İZİN DİLEKÇESİ",
+    konu: "Yıllık İzin Talebi",
+    aciklama:
+      "Yukarıda bilgileri verilen çalışan olarak, yasal haklarım çerçevesinde yıllık izin kullanmak istediğimi arz ederim.",
+    dosyaOnEk: "Yillik_Izin_Dilekcesi",
+  },
+  ucretsiz_izin: {
+    baslik: "ÜCRETSİZ İZİN DİLEKÇESİ",
+    konu: null,
+    aciklama:
+      "Yukarıda bilgileri verilen çalışan olarak, yasal haklarım çerçevesinde ücretsiz izin kullanmak istediğimi arz ederim.",
+    dosyaOnEk: "Ucretsiz_Izin_Dilekcesi",
+  },
+};
 
 let fontsReady = null;
 
@@ -51,11 +69,12 @@ async function loadFonts(doc) {
 }
 
 /**
- * Yıllık izin dilekçesini PDF olarak indirir.
+ * İzin dilekçesini PDF olarak indirir.
  * Tarihler forma girildiği gibi yazılır (İş Başı = seçilen bitiş tarihi).
  * Database'e kayıt yapmaz.
  */
-export async function generateYillikIzinBelgesi({
+export async function generateIzinBelgesi({
+  tip,
   adSoyad,
   gorev,
   tcKimlik,
@@ -65,7 +84,13 @@ export async function generateYillikIzinBelgesi({
   bitis,
   sure,
 }) {
+  const meta = BELGE_TIPLERI[tip];
+  if (!meta) {
+    throw new Error("Bu izin tipi için belge oluşturulamaz.");
+  }
+
   const adresClean = String(adres || "").trim().slice(0, ADRES_MAX);
+  const telefonClean = String(telefon || "").replace(/\D/g, "").slice(0, TELEFON_MAX);
   const safeName = (adSoyad || "calisan")
     .trim()
     .replace(/\s+/g, "_")
@@ -100,26 +125,26 @@ export async function generateYillikIzinBelgesi({
   };
 
   setBold(16);
-  doc.text("YILLIK İZİN DİLEKÇESİ", 105, y, { align: "center" });
+  doc.text(meta.baslik, 105, y, { align: "center" });
   y += 14;
 
   line("Kurum/Kuruluş :", KURUM);
   line("Adı Soyadı :", adSoyad || "");
   line("TC Kimlik Numarası :", tcKimlik || "");
-  line("Telefon Numarası :", telefon || "");
+  line("Telefon Numarası :", telefonClean || "");
   line("Adres :", adresClean || "");
   line("Görevi :", gorev || "");
 
   y += 4;
-  line("Konu :", "Yıllık İzin Talebi");
+  if (meta.konu) {
+    line("Konu :", meta.konu);
+  }
 
   setBold(11);
   doc.text("Açıklamalar :", left, y);
   y += 7;
   setNormal(11);
-  const aciklama =
-    "Yukarıda bilgileri verilen çalışan olarak, yasal haklarım çerçevesinde yıllık izin kullanmak istediğimi arz ederim.";
-  const aciklamaLines = doc.splitTextToSize(aciklama, maxWidth);
+  const aciklamaLines = doc.splitTextToSize(meta.aciklama, maxWidth);
   doc.text(aciklamaLines, left, y);
   y += aciklamaLines.length * 6.2 + 4;
 
@@ -147,7 +172,16 @@ export async function generateYillikIzinBelgesi({
   doc.text(`Ad Soyad : ${adSoyad || "_________________________"}`, col1, y);
   doc.text("Ad Soyad : _________________________", col2, y);
 
-  doc.save(`Yillik_Izin_Dilekcesi_${safeName || "belge"}.pdf`);
+  doc.save(`${meta.dosyaOnEk}_${safeName || "belge"}.pdf`);
 }
 
-export { ADRES_MAX };
+/** @deprecated use generateIzinBelgesi({ tip: "yillik_izin", ... }) */
+export async function generateYillikIzinBelgesi(payload) {
+  return generateIzinBelgesi({ tip: "yillik_izin", ...payload });
+}
+
+export async function generateUcretsizIzinBelgesi(payload) {
+  return generateIzinBelgesi({ tip: "ucretsiz_izin", ...payload });
+}
+
+export { ADRES_MAX, TELEFON_MAX, BELGE_TIPLERI };

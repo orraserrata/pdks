@@ -11,7 +11,7 @@ import {
   PART_TIME_IZIN_ESIK_GUN,
 } from "../utils/yillikIzin";
 import LoadingSpinner from "./LoadingSpinner";
-import { generateYillikIzinBelgesi, ADRES_MAX } from "../utils/yillikIzinBelgesi";
+import { generateIzinBelgesi, ADRES_MAX, TELEFON_MAX, BELGE_TIPLERI } from "../utils/yillikIzinBelgesi";
 
 function parseLocalDate(dateStr) {
   if (!dateStr) return null;
@@ -746,8 +746,8 @@ export default function IzinTalepleri() {
   }
 
   async function handleBelgeOlustur() {
-    if (formIzinTipi !== "yillik_izin") {
-      setFormError("Belge oluşturmak için izin tipi Yıllık İzin olmalıdır.");
+    if (!BELGE_TIPLERI[formIzinTipi]) {
+      setFormError("Belge oluşturmak için izin tipi Yıllık İzin veya Ücretsiz İzin olmalıdır.");
       return;
     }
     if (!formBaslangic || !formBitis) {
@@ -770,6 +770,10 @@ export default function IzinTalepleri() {
       setFormError("Belge oluşturmak için telefon numarasını doldurun.");
       return;
     }
+    if (formTelefon.replace(/\D/g, "").length !== TELEFON_MAX) {
+      setFormError(`Telefon numarası ${TELEFON_MAX} haneli olmalıdır.`);
+      return;
+    }
     if (!formAdres.trim()) {
       setFormError("Belge oluşturmak için adres bilgisini doldurun.");
       return;
@@ -785,7 +789,8 @@ export default function IzinTalepleri() {
     setFormError("");
     try {
       const adSoyad = `${userProfile.isim || ""} ${userProfile.soyisim || ""}`.trim();
-      await generateYillikIzinBelgesi({
+      await generateIzinBelgesi({
+        tip: formIzinTipi,
         adSoyad,
         gorev: formGorev,
         tcKimlik: formTcKimlik,
@@ -956,7 +961,7 @@ export default function IzinTalepleri() {
                 />
               </div>
 
-              {formIzinTipi === "yillik_izin" && (
+              {BELGE_TIPLERI[formIzinTipi] && (
                 <>
                   <div style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: "180px" }}>
                     <label style={{ fontSize: "14px", fontWeight: "600", color: "#374151" }}>Görevi *</label>
@@ -996,9 +1001,13 @@ export default function IzinTalepleri() {
                     <label style={{ fontSize: "14px", fontWeight: "600", color: "#374151" }}>Telefon *</label>
                     <input
                       type="tel"
+                      inputMode="numeric"
                       value={formTelefon}
-                      onChange={(e) => setFormTelefon(e.target.value.slice(0, 20))}
-                      placeholder="05xx xxx xx xx"
+                      onChange={(e) =>
+                        setFormTelefon(e.target.value.replace(/\D/g, "").slice(0, TELEFON_MAX))
+                      }
+                      placeholder="05xxxxxxxxx"
+                      maxLength={TELEFON_MAX}
                       style={{
                         padding: "8px 12px",
                         border: "1px solid #d1d5db",
@@ -1019,7 +1028,7 @@ export default function IzinTalepleri() {
                       type="text"
                       value={formAdres}
                       onChange={(e) => setFormAdres(e.target.value.slice(0, ADRES_MAX))}
-                      placeholder="Maks. 70 karakter"
+                      placeholder={`Maks. ${ADRES_MAX} karakter`}
                       maxLength={ADRES_MAX}
                       style={{
                         padding: "8px 12px",
@@ -1054,7 +1063,7 @@ export default function IzinTalepleri() {
                   {formLoading ? "Gönderiliyor..." : "Talep Gönder"}
                 </button>
 
-                {formIzinTipi === "yillik_izin" && (
+                {BELGE_TIPLERI[formIzinTipi] && (
                   <button
                     type="button"
                     onClick={handleBelgeOlustur}
