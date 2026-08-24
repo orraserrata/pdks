@@ -11,6 +11,7 @@ import {
   PART_TIME_IZIN_ESIK_GUN,
 } from "../utils/yillikIzin";
 import LoadingSpinner from "./LoadingSpinner";
+import { generateYillikIzinBelgesi } from "../utils/yillikIzinBelgesi";
 
 function parseLocalDate(dateStr) {
   if (!dateStr) return null;
@@ -45,7 +46,9 @@ export default function IzinTalepleri() {
   const [formBitis, setFormBitis] = useState("");
   const [formIzinTipi, setFormIzinTipi] = useState("");
   const [formAciklama, setFormAciklama] = useState("");
+  const [formGorev, setFormGorev] = useState("");
   const [formLoading, setFormLoading] = useState(false);
+  const [belgeLoading, setBelgeLoading] = useState(false);
   const [formError, setFormError] = useState("");
 
   // Toplu işlem state
@@ -236,6 +239,7 @@ export default function IzinTalepleri() {
         setFormBitis("");
         setFormIzinTipi("");
         setFormAciklama("");
+        setFormGorev("");
         alert("İzin talebiniz başarıyla gönderildi. Admin onayı bekleniyor.");
         loadTalepler();
       }
@@ -735,6 +739,49 @@ export default function IzinTalepleri() {
     return days > 0 ? days : null;
   }
 
+  async function handleBelgeOlustur() {
+    if (formIzinTipi !== "yillik_izin") {
+      setFormError("Belge oluşturmak için izin tipi Yıllık İzin olmalıdır.");
+      return;
+    }
+    if (!formBaslangic || !formBitis) {
+      setFormError("Belge oluşturmak için başlangıç ve bitiş tarihlerini seçin.");
+      return;
+    }
+    if (formBitis <= formBaslangic) {
+      setFormError("Bitiş tarihi başlangıç tarihinden sonra olmalıdır.");
+      return;
+    }
+    if (!formGorev.trim()) {
+      setFormError("Belge oluşturmak için görev bilgisini doldurun.");
+      return;
+    }
+
+    const sure = getIzinGunSayisi();
+    if (!sure) {
+      setFormError("Geçerli bir izin süresi hesaplanamadı.");
+      return;
+    }
+
+    setBelgeLoading(true);
+    setFormError("");
+    try {
+      const adSoyad = `${userProfile.isim || ""} ${userProfile.soyisim || ""}`.trim();
+      await generateYillikIzinBelgesi({
+        adSoyad,
+        gorev: formGorev,
+        baslangic: formBaslangic,
+        bitis: formBitis,
+        sure,
+      });
+    } catch (err) {
+      console.error(err);
+      setFormError(err.message || "Belge oluşturulamadı.");
+    } finally {
+      setBelgeLoading(false);
+    }
+  }
+
   // Giriş yapılmamışsa uyarı göster
   if (!session) {
     return (
@@ -891,27 +938,68 @@ export default function IzinTalepleri() {
                 />
               </div>
 
-              <button
-                type="submit"
-                disabled={formLoading}
-                style={{
-                  padding: "8px 20px",
-                  fontSize: "14px",
-                  backgroundColor: "#3b82f6",
-                  color: "white",
-                  border: "none",
-                  borderRadius: "6px",
-                  cursor: formLoading ? "not-allowed" : "pointer",
-                  fontWeight: "500",
-                  transition: "all 0.2s",
-                  boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
-                  opacity: formLoading ? 0.6 : 1,
-                }}
-                onMouseEnter={(e) => { if (!formLoading) { e.target.style.backgroundColor = "#2563eb"; e.target.style.transform = "translateY(-1px)"; } }}
-                onMouseLeave={(e) => { e.target.style.backgroundColor = "#3b82f6"; e.target.style.transform = "translateY(0)"; }}
-              >
-                {formLoading ? "Gönderiliyor..." : "Talep Gönder"}
-              </button>
+              {formIzinTipi === "yillik_izin" && (
+                <div style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: "180px" }}>
+                  <label style={{ fontSize: "14px", fontWeight: "600", color: "#374151" }}>Görevi *</label>
+                  <input
+                    type="text"
+                    value={formGorev}
+                    onChange={(e) => setFormGorev(e.target.value)}
+                    placeholder="Örn: Fırın Ustası"
+                    style={{
+                      padding: "8px 12px",
+                      border: "1px solid #d1d5db",
+                      borderRadius: "6px",
+                      fontSize: "14px",
+                      backgroundColor: "white",
+                    }}
+                  />
+                </div>
+              )}
+
+              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                <button
+                  type="submit"
+                  disabled={formLoading}
+                  style={{
+                    padding: "8px 20px",
+                    fontSize: "14px",
+                    backgroundColor: "#3b82f6",
+                    color: "white",
+                    border: "none",
+                    borderRadius: "6px",
+                    cursor: formLoading ? "not-allowed" : "pointer",
+                    fontWeight: "500",
+                    transition: "all 0.2s",
+                    boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
+                    opacity: formLoading ? 0.6 : 1,
+                  }}
+                >
+                  {formLoading ? "Gönderiliyor..." : "Talep Gönder"}
+                </button>
+
+                {formIzinTipi === "yillik_izin" && (
+                  <button
+                    type="button"
+                    onClick={handleBelgeOlustur}
+                    disabled={belgeLoading}
+                    style={{
+                      padding: "8px 20px",
+                      fontSize: "14px",
+                      backgroundColor: "#059669",
+                      color: "white",
+                      border: "none",
+                      borderRadius: "6px",
+                      cursor: belgeLoading ? "not-allowed" : "pointer",
+                      fontWeight: "500",
+                      boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
+                      opacity: belgeLoading ? 0.6 : 1,
+                    }}
+                  >
+                    {belgeLoading ? "Oluşturuluyor..." : "Belge Oluştur"}
+                  </button>
+                )}
+              </div>
             </div>
 
             {formError && (
