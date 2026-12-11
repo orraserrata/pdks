@@ -228,21 +228,19 @@ export default function PersonelYonetimi({ onChanged }) {
         console.warn("Maaş ayarı durumu güncellenemedi:", maasSyncError);
       }
 
-      // Eğer pasif yapılıyorsa, mevcut verileri admin_locked=true yap
-      if (!newStatus) {
-        const { error: lockError } = await supabase
+      // Aktif edince, eski pasife alma işleminin tüm günlere yazdığı kilidi kaldır.
+      // admin_locked yalnızca elle düzenlenen günlerde kalmalı; yoksa kartlar kırmızı görünür.
+      if (newStatus) {
+        const { error: unlockError } = await supabase
           .from("personel_giris_cikis_duzenli")
-          .update({ admin_locked: true })
+          .update({ admin_locked: false })
           .eq("kullanici_id", kullaniciId);
 
-        if (lockError) {
-          console.warn("Veri kilitleme uyarısı:", lockError);
+        if (unlockError) {
+          console.warn("Kilit kaldırma uyarısı:", unlockError);
         }
-      }
 
-      // Eğer aktif yapılıyorsa, generate_attendance_pairs fonksiyonunu çağır
-      if (newStatus) {
-        const { error: functionError } = await supabase.rpc('generate_attendance_pairs');
+        const { error: functionError } = await supabase.rpc("generate_attendance_pairs");
         if (functionError) {
           console.warn("Fonksiyon çağırma uyarısı:", functionError);
         }

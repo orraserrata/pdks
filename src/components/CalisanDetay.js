@@ -1,6 +1,6 @@
 // components/CalisanDetay.js
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { supabase } from "../supabaseClient";
 import { format, eachDayOfInterval, addDays } from "date-fns";
 import { tr as trLocale } from "date-fns/locale";
@@ -19,7 +19,12 @@ function CalisanDetay({ calisan, inDialog = false }) {
   const [lockChecked, setLockChecked] = useState(false);
   const [showHataBildirimi, setShowHataBildirimi] = useState(false);
   const [selectedRecord, setSelectedRecord] = useState(null);
+  const attentionIndexRef = useRef(0);
   const dayStartHour = 5; // iş günü başlangıcı
+
+  useEffect(() => {
+    attentionIndexRef.current = 0;
+  }, [baslangic, bitis, calisan?.kullanici_id, calisan?.id]);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
@@ -179,6 +184,17 @@ function CalisanDetay({ calisan, inDialog = false }) {
   const toplamSure = gunlerWithData
     .reduce((sum, g) => sum + g.sure, 0)
     .toFixed(2);
+
+  const attentionDays = gunGruplari.filter((grup) => grup.needsAttention);
+
+  function goToFaultyDay() {
+    if (attentionDays.length === 0) return;
+    const index = attentionIndexRef.current % attentionDays.length;
+    const dateStr = attentionDays[index].dateStr;
+    attentionIndexRef.current = (index + 1) % attentionDays.length;
+    const target = document.getElementById(`gun-${dateStr}`);
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
 
   async function refreshGirisCikis() {
     const endExclusive = format(addDays(new Date(bitis), 1), "yyyy-MM-dd");
@@ -366,8 +382,15 @@ function CalisanDetay({ calisan, inDialog = false }) {
         </div>
       </div>
 
-      <div className="calisan-total-badge">
-        Toplam Süre: {toplamSure} saat
+      <div className="calisan-summary-row">
+        <div className="calisan-total-badge">
+          Toplam Süre: {toplamSure} saat
+        </div>
+        {attentionDays.length > 0 && (
+          <button type="button" className="faulty-day-btn" onClick={goToFaultyDay}>
+            Hatalı güne git{attentionDays.length > 1 ? ` (${attentionDays.length})` : ""}
+          </button>
+        )}
       </div>
 
       {inDialog ? (
@@ -394,7 +417,7 @@ function CalisanDetay({ calisan, inDialog = false }) {
                 : `${grup.gunToplam.toFixed(2)} saat`;
 
             return (
-              <div key={grup.dateStr} className={cardClass}>
+              <div key={grup.dateStr} id={`gun-${grup.dateStr}`} className={cardClass}>
                 <div className="calisan-gun-card-header">
                   <div>
                     <div className="calisan-gun-card-date">{grup.gunKisa}</div>
@@ -518,17 +541,25 @@ function CalisanDetay({ calisan, inDialog = false }) {
             const row = g._row || null;
             const isManualEdit = row && row.admin_locked;
             const isAbsent = !row;
+            const needsAttention = attentionDays.some((grup) => grup.dateStr === g.tarih);
+            const isDayStart = i === 0 || gunlerWithData[i - 1].tarih !== g.tarih;
             return (
-              <tr key={i} className={
-                isAbsent ? "absent-row" : 
-                isManualEdit ? "manual-edit-row" : ""
-              } style={{
-                borderBottom: "1px solid rgb(0, 0, 0)",
-                transition: "background-color 0.2s",
-                ...(isAbsent ? { backgroundColor: '#fef3c7' } : 
-                    isManualEdit ? { backgroundColor: '#fee2e2' } : 
-                    { backgroundColor: 'white' })
-              }}>
+              <tr
+                key={i}
+                id={isDayStart ? `gun-${g.tarih}` : undefined}
+                className={
+                  isAbsent ? "absent-row" :
+                  isManualEdit ? "manual-edit-row" :
+                  needsAttention ? "single-record-row" : ""
+                }
+                style={{
+                  borderBottom: "1px solid rgb(0, 0, 0)",
+                  ...(needsAttention ? {} : {
+                    transition: "background-color 0.2s",
+                    backgroundColor: isAbsent ? "#fef3c7" : isManualEdit ? "#fee2e2" : "white",
+                  }),
+                }}
+              >
                 <td data-label="Tarih" style={{ 
                   padding: "16px 12px", 
                   fontSize: "14px", 
