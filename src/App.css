@@ -369,6 +369,77 @@
   border-color: #d1d5db;
 }
 
+.profil-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.profil-form label,
+.profil-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
+}
+
+.profil-form input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.profil-form input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+.profil-readonly {
+  font-size: 14px;
+  color: #111827;
+  word-break: break-all;
+}
+
+.profil-hint {
+  margin: 0;
+  font-size: 13px;
+  color: #6b7280;
+  line-height: 1.45;
+}
+
+.profil-count {
+  font-weight: 400;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.profil-message {
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.profil-message--error {
+  background: #fee2e2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+}
+
+.profil-message--ok {
+  background: #dcfce7;
+  border: 1px solid #86efac;
+  color: #166534;
+}
+
+.profil-form .maas-btn {
+  align-self: flex-start;
+}
+
 /* Devamsız gün vurgusu */
 .absent-row {
   background-color: #fff8c5; /* yumuşak sarı */

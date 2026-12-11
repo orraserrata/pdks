@@ -16,6 +16,7 @@ import LoadingSpinner from "./components/LoadingSpinner";
 import MaasHesabi from "./components/MaasHesabi";
 import Maasim from "./components/Maasim";
 import IzinTalepleri from "./components/IzinTalepleri";
+import ProfilSayfasi from "./components/ProfilSayfasi";
 
 function App() {
   const [personeller, setPersoneller] = useState([]);
@@ -36,6 +37,7 @@ function App() {
   const [passwordResetSuccess, setPasswordResetSuccess] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
+  const [showProfil, setShowProfil] = useState(false);
   const [accountMenuPosition, setAccountMenuPosition] = useState(null);
   const [hasPendingIzin, setHasPendingIzin] = useState(false);
   const [hasPendingHata, setHasPendingHata] = useState(false);
@@ -510,6 +512,16 @@ function App() {
                         <button
                           type="button"
                           className="account-logout-btn"
+                          onClick={() => {
+                            setIsAccountMenuOpen(false);
+                            setShowProfil(true);
+                          }}
+                        >
+                          Profil
+                        </button>
+                        <button
+                          type="button"
+                          className="account-logout-btn"
                           onClick={async () => {
                             try {
                               await supabase.auth.signOut();
@@ -702,6 +714,10 @@ function App() {
         
         <Modal open={showGirisYap} onClose={() => setShowGirisYap(false)} title="Giriş Yap">
           <GirisYap onSuccess={() => setShowGirisYap(false)} />
+        </Modal>
+
+        <Modal open={showProfil} onClose={() => setShowProfil(false)} title="Profil">
+          {showProfil && <ProfilSayfasi session={session} userProfile={userProfile} />}
         </Modal>
       </div>
     </ErrorBoundary>

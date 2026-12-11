@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useRef } from "react";
 import { supabase } from "../supabaseClient";
 import { format, differenceInCalendarDays } from "date-fns";
 import { tr as trLocale } from "date-fns/locale";
@@ -12,6 +12,7 @@ import {
 } from "../utils/yillikIzin";
 import LoadingSpinner from "./LoadingSpinner";
 import { generateIzinBelgesi, ADRES_MAX, TELEFON_MAX, BELGE_TIPLERI } from "../utils/yillikIzinBelgesi";
+import { readIletisim } from "../utils/profilIletisim";
 
 function parseLocalDate(dateStr) {
   if (!dateStr) return null;
@@ -70,6 +71,8 @@ export default function IzinTalepleri() {
   );
   const [detailTalep, setDetailTalep] = useState(null);
   const [detailSummaryRow, setDetailSummaryRow] = useState(null);
+  const appliedContactRef = useRef({ telefon: "", adres: "" });
+  const seenUserRef = useRef(null);
 
   const izinTipleri = [
     { value: "ucretsiz_izin", label: "Ücretsiz İzin" },
@@ -146,6 +149,27 @@ export default function IzinTalepleri() {
 
     loadUserProfile();
   }, [session?.user?.id, session?.user?.email]);
+
+  useEffect(() => {
+    if (!session?.user) {
+      seenUserRef.current = null;
+      return;
+    }
+
+    const saved = readIletisim(session.user);
+    const userChanged = seenUserRef.current !== session.user.id;
+    const previous = appliedContactRef.current;
+
+    setFormTelefon((prev) =>
+      userChanged || prev === "" || prev === previous.telefon ? saved.telefon : prev
+    );
+    setFormAdres((prev) =>
+      userChanged || prev === "" || prev === previous.adres ? saved.adres : prev
+    );
+
+    appliedContactRef.current = saved;
+    seenUserRef.current = session.user.id;
+  }, [session?.user]);
 
   // Talepleri yükle
   useEffect(() => {
@@ -245,8 +269,10 @@ export default function IzinTalepleri() {
         setFormAciklama("");
         setFormGorev("");
         setFormTcKimlik("");
-        setFormTelefon("");
-        setFormAdres("");
+        const saved = readIletisim(session?.user);
+        setFormTelefon(saved.telefon);
+        setFormAdres(saved.adres);
+        appliedContactRef.current = saved;
         alert("İzin talebiniz başarıyla gönderildi. Admin onayı bekleniyor.");
         loadTalepler();
       }
