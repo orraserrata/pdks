@@ -63,6 +63,7 @@ export default function IzinTalepleri() {
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [personelList, setPersonelList] = useState([]);
   const [personelFilter, setPersonelFilter] = useState("aktif"); // aktif, pasif, tumu
+  const [summarySearch, setSummarySearch] = useState("");
   const [myLeaveSummary, setMyLeaveSummary] = useState(null);
   const [isMobileViewport, setIsMobileViewport] = useState(
     () => typeof window !== "undefined" && window.matchMedia("(max-width: 768px)").matches
@@ -546,13 +547,22 @@ export default function IzinTalepleri() {
   }, [personelList, summaryData, summaryYear]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filteredSummaryRows = useMemo(() => {
+    const query = summarySearch.trim().toLocaleLowerCase("tr-TR");
     return summaryRows.filter((row) => {
       if (!userProfile?.is_admin && row.kullanici_id !== userProfile?.kullanici_id) return false;
-      if (userProfile?.is_admin && personelFilter === "aktif") return row.aktif !== false;
-      if (userProfile?.is_admin && personelFilter === "pasif") return row.aktif === false;
+      if (userProfile?.is_admin && personelFilter === "aktif") {
+        if (row.aktif === false) return false;
+      }
+      if (userProfile?.is_admin && personelFilter === "pasif") {
+        if (row.aktif !== false) return false;
+      }
+      if (userProfile?.is_admin && query) {
+        const name = `${row.isim || ""} ${row.soyisim || ""}`.toLocaleLowerCase("tr-TR");
+        if (!name.includes(query)) return false;
+      }
       return true;
     });
-  }, [summaryRows, userProfile, personelFilter]);
+  }, [summaryRows, userProfile, personelFilter, summarySearch]);
 
   const ayIsimleri = ["OCAK", "ŞUBAT", "MART", "NİSAN", "MAYIS", "HAZİRAN",
     "TEMMUZ", "AĞUSTOS", "EYLÜL", "EKİM", "KASIM", "ARALIK"];
@@ -1617,13 +1627,25 @@ export default function IzinTalepleri() {
               </div>
             </div>
           </div>
+          {userProfile?.is_admin && (
+            <input
+              className="list-search"
+              type="search"
+              value={summarySearch}
+              onChange={(e) => setSummarySearch(e.target.value)}
+              placeholder="Çalışan ara"
+              aria-label="Yıllık izin özetinde çalışan ara"
+            />
+          )}
 
           {summaryLoading ? (
             <LoadingSpinner />
           ) : (
             <>
               {filteredSummaryRows.length === 0 ? (
-                <div className="personel-empty">Özet verisi bulunamadı.</div>
+                <div className="personel-empty">
+                  {summarySearch.trim() ? "Aramaya uygun personel bulunamadı." : "Özet verisi bulunamadı."}
+                </div>
               ) : (
                 <div className="personel-mobile-list izin-summary-list">
                   {filteredSummaryRows.map((row) => (

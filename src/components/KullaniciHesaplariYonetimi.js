@@ -12,6 +12,15 @@ export default function KullaniciHesaplariYonetimi() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [detailProfile, setDetailProfile] = useState(null);
+  const [search, setSearch] = useState("");
+
+  const visibleProfiller = kullaniciProfilleri.filter((profile) => {
+    const query = search.trim().toLocaleLowerCase("tr-TR");
+    if (!query) return true;
+    return `${profile.isim || ""} ${profile.soyisim || ""} ${profile.email || ""}`
+      .toLocaleLowerCase("tr-TR")
+      .includes(query);
+  });
 
   async function loadKullaniciProfilleri() {
     try {
@@ -63,14 +72,24 @@ export default function KullaniciHesaplariYonetimi() {
   return (
     <div className="admin-section">
       <h3 className="admin-section-title">Kullanıcı Hesapları Yönetimi</h3>
+      <input
+        className="list-search"
+        type="search"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder="Kullanıcı ara"
+        aria-label="Kullanıcı ara"
+      />
 
       {error && <div className="personel-error">{error}</div>}
 
       {kullaniciProfilleri.length === 0 ? (
         <div className="personel-empty">Kullanıcı bulunamadı.</div>
+      ) : visibleProfiller.length === 0 ? (
+        <div className="personel-empty">Aramaya uygun kullanıcı bulunamadı.</div>
       ) : (
         <div className="personel-mobile-list">
-          {kullaniciProfilleri.map((profile) => (
+          {visibleProfiller.map((profile) => (
             <button
               key={profile.id}
               type="button"

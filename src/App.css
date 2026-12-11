@@ -1855,6 +1855,26 @@ table .btn-toggle-status {
   text-align: center;
 }
 
+.list-search {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+.list-search:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
 .admin-section {
   margin-bottom: 28px;
 }

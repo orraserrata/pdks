@@ -42,6 +42,7 @@ export default function CalisanListesi({
   profileLoading = false,
 }) {
   const [filter, setFilter] = useState("active"); // "all", "active", "inactive"
+  const [search, setSearch] = useState("");
   const [incompleteCounts, setIncompleteCounts] = useState({});
   
   // Filtreleme ve sıralama
@@ -54,6 +55,12 @@ export default function CalisanListesi({
     } else if (filter === "inactive") {
       filtered = filtered.filter(p => p.aktif === false); // sadece pasif olanlar
     }
+    const query = search.trim().toLocaleLowerCase("tr-TR");
+    if (query) {
+      filtered = filtered.filter((p) =>
+        `${p.isim || ""} ${p.soyisim || ""}`.toLocaleLowerCase("tr-TR").includes(query)
+      );
+    }
     // "all" için filtre uygulanmaz
     
     // Sıralama
@@ -62,7 +69,7 @@ export default function CalisanListesi({
       const bName = (b.isim || `ID ${b.kullanici_id}`) + " " + (b.soyisim || "");
       return aName.localeCompare(bName, 'tr', { sensitivity: 'base' });
     });
-  }, [personeller, filter]);
+  }, [personeller, filter, search]);
 
   // Mevcut ay: eksik çıkışlı tek kayıt günlerini say
   useEffect(() => {
@@ -120,6 +127,16 @@ export default function CalisanListesi({
   return (
     <div>
       <h2>Çalışan Listesi</h2>
+      {userProfile?.is_admin && (
+        <input
+          className="list-search"
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Çalışan ara"
+          aria-label="Çalışan ara"
+        />
+      )}
       
       {/* Giriş kontrolü */}
       {!session ? (

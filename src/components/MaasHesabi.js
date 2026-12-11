@@ -38,6 +38,7 @@ const MaasHesabi = () => {
   const [hedefAyarlari, setHedefAyarlari] = useState({ ...DEFAULT_HEDEFLER });
   const [hedefInputs, setHedefInputs] = useState({ ...DEFAULT_HEDEFLER });
   const [hedefSaving, setHedefSaving] = useState(false);
+  const [search, setSearch] = useState('');
   
   // Maaş raporu için state'ler
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
@@ -81,6 +82,22 @@ const MaasHesabi = () => {
   const filteredMaasRaporu = useMemo(() => {
     return maasRaporu.filter((rapor) => rapor.maas_tipi === reportMaasTipi);
   }, [maasRaporu, reportMaasTipi]);
+
+  const searchedMaasRaporu = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase('tr-TR');
+    if (!query) return filteredMaasRaporu;
+    return filteredMaasRaporu.filter((rapor) =>
+      `${rapor.isim || ''} ${rapor.soyisim || ''}`.toLocaleLowerCase('tr-TR').includes(query)
+    );
+  }, [filteredMaasRaporu, search]);
+
+  const searchedMaasAyarlari = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase('tr-TR');
+    if (!query) return filteredMaasAyarlari;
+    return filteredMaasAyarlari.filter((ayar) =>
+      `${ayar.personel?.isim || ''} ${ayar.personel?.soyisim || ''}`.toLocaleLowerCase('tr-TR').includes(query)
+    );
+  }, [filteredMaasAyarlari, search]);
 
   useEffect(() => {
     loadHedefAyarlari();
@@ -370,7 +387,7 @@ const MaasHesabi = () => {
   const handlePrint = () => {
     const raporBaslik = isReportGunluk ? 'Gün Bazlı Maaş Raporu' : 'Saatlik Maaş Raporu';
     const monthLabel = months.find(m => m.value === selectedMonth)?.label;
-    const rows = filteredMaasRaporu.map((rapor) => `
+    const rows = searchedMaasRaporu.map((rapor) => `
       <tr>
         <td>${rapor.kullanici_id}</td>
         <td>${getDisplayName(rapor.isim, rapor.soyisim)}</td>
@@ -552,6 +569,14 @@ const MaasHesabi = () => {
   return (
     <div>
       <h2>Maaş Hesabı</h2>
+      <input
+        className="list-search"
+        type="search"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder="Çalışan ara"
+        aria-label="Çalışan ara"
+      />
 
       <div className="maas-sub-tabs">
         <button
@@ -616,11 +641,13 @@ const MaasHesabi = () => {
 
           {loading ? (
             <LoadingSpinner />
-          ) : filteredMaasRaporu.length === 0 ? (
-            <div className="personel-empty">Bu kategoride rapor verisi bulunmuyor.</div>
+          ) : searchedMaasRaporu.length === 0 ? (
+            <div className="personel-empty">
+              {search.trim() ? 'Aramaya uygun personel bulunamadı.' : 'Bu kategoride rapor verisi bulunmuyor.'}
+            </div>
           ) : (
             <div className="personel-mobile-list">
-              {filteredMaasRaporu.map((rapor) => (
+              {searchedMaasRaporu.map((rapor) => (
                 <button
                   key={rapor.kullanici_id}
                   type="button"
@@ -750,11 +777,13 @@ const MaasHesabi = () => {
             </div>
           )}
 
-          {filteredMaasAyarlari.length === 0 ? (
-            <div className="personel-empty">Bu kategoride aktif personel bulunmuyor.</div>
+          {searchedMaasAyarlari.length === 0 ? (
+            <div className="personel-empty">
+              {search.trim() ? 'Aramaya uygun personel bulunamadı.' : 'Bu kategoride aktif personel bulunmuyor.'}
+            </div>
           ) : (
             <div className="personel-mobile-list">
-              {filteredMaasAyarlari.map((ayar) => (
+              {searchedMaasAyarlari.map((ayar) => (
                 <button
                   key={ayar.kullanici_id}
                   type="button"

@@ -29,6 +29,7 @@ export default function PersonelYonetimi({ onChanged }) {
   const [userProfile, setUserProfile] = useState(null);
   const [personeller, setPersoneller] = useState([]);
   const [filter, setFilter] = useState("active");
+  const [search, setSearch] = useState("");
   const [editingId, setEditingId] = useState(null);
   const [detailPersonel, setDetailPersonel] = useState(null);
   const [isMobileViewport, setIsMobileViewport] = useState(
@@ -349,6 +350,14 @@ export default function PersonelYonetimi({ onChanged }) {
   }
 
 
+  const visiblePersoneller = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase("tr-TR");
+    if (!query) return personeller;
+    return personeller.filter((p) =>
+      `${p.isim || ""} ${p.soyisim || ""} ${p.kullanici_id ?? ""}`.toLocaleLowerCase("tr-TR").includes(query)
+    );
+  }, [personeller, search]);
+
   const renderFilterButtons = () => (
     <div className="personel-filter-bar force-wrap">
       <span className="personel-filter-label">Personel Durumu:</span>
@@ -515,15 +524,26 @@ export default function PersonelYonetimi({ onChanged }) {
           {error && <div className="personel-error">{error}</div>}
 
           {renderFilterButtons()}
+          {userProfile?.is_admin && (
+            <input
+              className="list-search"
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Çalışan ara"
+              aria-label="Çalışan ara"
+            />
+          )}
 
           {/* Personel Listesi */}
           <div style={{ marginTop: "20px" }}>
-            {isMobileViewport ? (
+            {personeller.length === 0 ? (
+              <div className="personel-empty">Personel bulunamadı.</div>
+            ) : visiblePersoneller.length === 0 ? (
+              <div className="personel-empty">Aramaya uygun personel bulunamadı.</div>
+            ) : isMobileViewport ? (
               <div className="personel-mobile-list">
-                {personeller.length === 0 ? (
-                  <div className="personel-empty">Personel bulunamadı.</div>
-                ) : (
-                  personeller.map((p) => (
+                {visiblePersoneller.map((p) => (
                     <button
                       key={p.kullanici_id}
                       type="button"
@@ -534,8 +554,7 @@ export default function PersonelYonetimi({ onChanged }) {
                         {p.isim} {p.soyisim}
                       </div>
                     </button>
-                  ))
-                )}
+                  ))}
               </div>
             ) : (
             <table className="mobile-table" style={{ width: "100%", borderCollapse: "collapse", backgroundColor: "white", borderRadius: "8px", overflow: "hidden", boxShadow: "0 1px 3px 0 rgba(0, 0, 0, 0.1)" }}>
@@ -558,7 +577,7 @@ export default function PersonelYonetimi({ onChanged }) {
                 </tr>
               </thead>
               <tbody>
-                {personeller.map((p) => (
+                {visiblePersoneller.map((p) => (
                   <tr key={p.kullanici_id} style={{ borderBottom: "1px solid #f3f4f6" }}>
                     <td data-label="Kullanıcı ID" style={{ padding: "12px 16px", fontSize: "14px", color: "#374151" }}>{p.kullanici_id}</td>
                     <td data-label="İsim" style={{ padding: "12px 16px", fontSize: "14px", color: "#374151" }}>{p.isim}</td>
