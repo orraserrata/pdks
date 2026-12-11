@@ -28,3 +28,11 @@ yarn-error.log*
 Backups.TXT
 Yedek.txt
 supabase_rls_update.sql
+
+# Sync ajanı
+/logs/
+sync.log
+*.log
+/build/
+/dist/
+*.spec.bak

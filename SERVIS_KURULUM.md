@@ -1,129 +1,61 @@
-# 🚀 PDKS Sync Servis Kurulumu
+# PDKS Sync — Klasik Windows kurulumu
 
-## 📋 Gereksinimler
+Şube bilgisayarında **Python kurulmaz**. Dağıtılacak dosya:
 
-### Python Kütüphaneleri
-```bash
-pip install pywin32
-pip install pyzk
-pip install supabase
-pip install python-dotenv
-```
+`dist\installer\PDKSSync-Setup.exe`
 
-## 🔧 Servis Kurulumu
+## Son kullanıcı (şube)
 
-### 1. **Manuel Servis Kurulumu (Önerilen)**
+1. `pdks_setup.exe` → **Yönetici olarak çalıştır**
+2. Klasik sihirbaz: İleri → klasör → **Supabase URL / Service Key** → **Cihaz IP** → seçenekler → Bitir
+3. `PDKSSyncService` Windows hizmeti otomatik kurulur ve başlar. Masaüstüne **PDKS** kısayolu gelir.
 
-#### A. Servis Oluşturma
-```bash
-# Yönetici olarak PowerShell açın
-sc create "PDKSSyncService" binPath="python C:\path\to\your\project\sync_loop.py" start=auto
-```
-
-#### B. Servis Başlatma
-```bash
-sc start PDKSSyncService
-```
-
-#### C. Servis Durumu Kontrol
-```bash
+### Kontrol
+```bat
 sc query PDKSSyncService
+type "C:\Program Files\PDKSSync\logs\sync.log"
 ```
 
-### 2. **Otomatik Servis Kurulumu**
+### Kaldırma
+Windows **Ayarlar → Uygulamalar** veya Başlat menüsünden “Kaldır PDKS Sync”.
 
-#### A. Servis Kurulumu
-```bash
-# Yönetici olarak çalıştırın
-python install_service.py install
+### Güncelleme
+Aynı Setup’ı tekrar çalıştırın (üzerine kurulum). Servis yenilenir; sihirbazda ayarları tekrar girersiniz.
+
+## Geliştirici: Setup üretme
+
+Bu PC’de (bir kez):
+
+```bat
+build_setup.bat
 ```
 
-#### B. Servis Başlatma
-```bash
-python install_service.py start
-```
+Gereksinimler:
+- Python 3.10+
+- Inno Setup 6 (`winget install JRSoftware.InnoSetup`)
+- `tools\nssm.exe`
 
-#### C. Servis Durdurma
-```bash
-python install_service.py stop
-```
+Adımlar: PyInstaller ile ajan → Inno ile GUI setup.
 
-#### D. Servis Kaldırma
-```bash
-python install_service.py remove
-```
+## Dosyalar
 
-## 🔍 Sorun Giderme
+| Dosya | Rol |
+|--------|-----|
+| `installer\PDKSSync.iss` | Inno sihirbaz tanımı |
+| `dist\PDKSSync\` | Ara çıktı (ajan); Setup’a gömülür |
+| `dist\installer\PDKSSync-Setup.exe` | **Dağıtım** |
 
-### 1. **Servis Çalışmıyor**
-```bash
-# Log dosyasını kontrol edin
-type logs\sync.log
+Şube için yalnızca `PDKSSync-Setup.exe` kullanın (klasik Inno sihirbazı).
 
-# Servis durumunu kontrol edin
-sc query PDKSSyncService
-```
+## .env
 
-### 2. **Çalışma Dizini Sorunu**
-- `sync_loop.py` dosyası güncellenmiş halde olmalı
-- Proje dizininde `.env` dosyası olmalı
+Kurulum dizini: `C:\Program Files\PDKSSync\.env`
 
-### 3. **Environment Değişkenleri**
-- `.env` dosyasında `SYNC_CLEAR_DEVICE_DATA=true` olmalı
-- Supabase anahtarları doğru olmalı
-
-### 4. **Cihaz Bağlantısı**
-- Cihaz IP adresi: `192.168.0.139`
-- Cihaz açık ve erişilebilir olmalı
-
-## 📁 Dosya Yapısı
-
-```
-project/
-├── src/
-│   └── sync.py
-├── sync_loop.py
-├── install_service.py
-├── .env
-└── logs/
-    └── sync.log
-```
-
-## ⚙️ Servis Ayarları
-
-### Servis Özellikleri
-- **Ad**: PDKSSyncService
-- **Açıklama**: PDKS cihazından veri senkronizasyonu
-- **Başlangıç**: Otomatik
-- **Çalışma Süresi**: 5 dakikada bir
-
-### Log Dosyaları
-- **Servis Log**: `logs/service.log`
-- **Sync Log**: `logs/sync.log`
-
-## 🆘 Acil Durum
-
-### Servis Durdurma
-```bash
-sc stop PDKSSyncService
-```
-
-### Manuel Çalıştırma
-```bash
-python sync_loop.py
-```
-
-### Log Temizleme
-```bash
-del logs\*.log
-```
-
-## 📞 Destek
-
-Sorun yaşarsanız:
-1. Log dosyalarını kontrol edin
-2. Servis durumunu kontrol edin
-3. Manuel çalıştırmayı deneyin
-4. Environment değişkenlerini kontrol edin
-
-
+| Anahtar | Açıklama |
+|---------|----------|
+| `SUPABASE_URL` | Proje URL |
+| `SUPABASE_SERVICE_KEY` | Service Role |
+| `DEVICE_IP` / `DEVICE_PORT` | PDKS cihazı |
+| `SYNC_INTERVAL_SECONDS` | Varsayılan 300 |
+| `SYNC_CLEAR_DEVICE_DATA` | true/false |
+| `LOG_RETENTION_DAYS` | Varsayılan 14 |
