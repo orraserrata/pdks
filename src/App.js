@@ -333,6 +333,8 @@ function App() {
       } else if (event === 'INITIAL_SESSION') {
         console.log('İlk session yüklendi');
         setSession(session);
+      } else if (event === 'USER_UPDATED') {
+        setSession(session);
       } else if (event === 'PASSWORD_RECOVERY') {
         console.log('Şifre sıfırlama modu');
         setSession(session);
@@ -717,7 +719,16 @@ function App() {
         </Modal>
 
         <Modal open={showProfil} onClose={() => setShowProfil(false)} title="Profil">
-          {showProfil && <ProfilSayfasi session={session} userProfile={userProfile} />}
+          {showProfil && (
+            <ProfilSayfasi
+              session={session}
+              userProfile={userProfile}
+              onSaved={(user, fields) => {
+                setSession((prev) => (prev ? { ...prev, user } : prev));
+                setUserProfile((prev) => (prev ? { ...prev, ...fields } : prev));
+              }}
+            />
+          )}
         </Modal>
       </div>
     </ErrorBoundary>

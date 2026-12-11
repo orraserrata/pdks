@@ -71,7 +71,7 @@ export default function IzinTalepleri() {
   );
   const [detailTalep, setDetailTalep] = useState(null);
   const [detailSummaryRow, setDetailSummaryRow] = useState(null);
-  const appliedContactRef = useRef({ telefon: "", adres: "" });
+  const appliedContactRef = useRef({ telefon: "", adres: "", gorev: "" });
   const seenUserRef = useRef(null);
 
   const izinTipleri = [
@@ -156,7 +156,7 @@ export default function IzinTalepleri() {
       return;
     }
 
-    const saved = readIletisim(session.user);
+    const saved = readIletisim(session.user, userProfile);
     const userChanged = seenUserRef.current !== session.user.id;
     const previous = appliedContactRef.current;
 
@@ -166,10 +166,13 @@ export default function IzinTalepleri() {
     setFormAdres((prev) =>
       userChanged || prev === "" || prev === previous.adres ? saved.adres : prev
     );
+    setFormGorev((prev) =>
+      userChanged || prev === "" || prev === previous.gorev ? saved.gorev : prev
+    );
 
     appliedContactRef.current = saved;
     seenUserRef.current = session.user.id;
-  }, [session?.user]);
+  }, [session?.user, userProfile]);
 
   // Talepleri yükle
   useEffect(() => {
@@ -267,9 +270,9 @@ export default function IzinTalepleri() {
         setFormBitis("");
         setFormIzinTipi("");
         setFormAciklama("");
-        setFormGorev("");
         setFormTcKimlik("");
-        const saved = readIletisim(session?.user);
+        const saved = readIletisim(session?.user, userProfile);
+        setFormGorev(saved.gorev);
         setFormTelefon(saved.telefon);
         setFormAdres(saved.adres);
         appliedContactRef.current = saved;

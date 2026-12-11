@@ -1,10 +1,18 @@
 import React, { useState } from "react";
 import { supabase } from "../supabaseClient";
 import { ADRES_MAX, TELEFON_MAX } from "../utils/yillikIzinBelgesi";
-import { normalizeAdres, normalizeTelefon, readIletisim } from "../utils/profilIletisim";
+import {
+  GOREV_MAX,
+  isMissingColumnError,
+  normalizeAdres,
+  normalizeGorev,
+  normalizeTelefon,
+  readIletisim,
+} from "../utils/profilIletisim";
 
-export default function ProfilSayfasi({ session, userProfile }) {
-  const saved = readIletisim(session?.user);
+export default function ProfilSayfasi({ session, userProfile, onSaved }) {
+  const saved = readIletisim(session?.user, userProfile);
+  const [gorev, setGorev] = useState(saved.gorev);
   const [telefon, setTelefon] = useState(saved.telefon);
   const [adres, setAdres] = useState(saved.adres);
   const [loading, setLoading] = useState(false);
@@ -15,9 +23,15 @@ export default function ProfilSayfasi({ session, userProfile }) {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    const nextGorev = normalizeGorev(gorev).trim();
     const nextTelefon = normalizeTelefon(telefon);
     const nextAdres = normalizeAdres(adres).trim();
 
+    if (!nextGorev) {
+      setSuccess("");
+      setError("Görev gerekli.");
+      return;
+    }
     if (nextTelefon.length !== TELEFON_MAX) {
       setSuccess("");
       setError(`Telefon numarası ${TELEFON_MAX} haneli olmalıdır.`);
@@ -33,19 +47,49 @@ export default function ProfilSayfasi({ session, userProfile }) {
     setError("");
     setSuccess("");
 
+    const fields = { gorev: nextGorev, telefon: nextTelefon, adres: nextAdres };
+
     try {
-      const { error: updateError } = await supabase.auth.updateUser({
-        data: { telefon: nextTelefon, adres: nextAdres },
-      });
+      const { data, error: updateError } = await supabase.auth.updateUser({ data: fields });
 
       if (updateError) {
         setError(updateError.message || "Profil kaydedilemedi.");
         return;
       }
 
+      let tableWarning = "";
+      if (userProfile?.id && userProfile.id !== -1) {
+        const { error: rowError } = await supabase
+          .from("kullanici_profilleri")
+          .update(fields)
+          .eq("id", userProfile.id);
+
+        if (rowError && !isMissingColumnError(rowError)) {
+          tableWarning = rowError.message || "Profil tablosuna yazılamadı.";
+        }
+      }
+
+      const user = {
+        ...(session?.user || {}),
+        ...(data?.user || {}),
+        user_metadata: {
+          ...(session?.user?.user_metadata || {}),
+          ...(data?.user?.user_metadata || {}),
+          ...fields,
+        },
+      };
+
+      setGorev(nextGorev);
       setTelefon(nextTelefon);
       setAdres(nextAdres);
-      setSuccess("Telefon ve adres kaydedildi. İzin talebinde bu bilgiler otomatik dolacak.");
+      onSaved?.(user, fields);
+
+      if (tableWarning) {
+        setError(`Hesabınıza kaydedildi. Profil tablosu güncellenemedi: ${tableWarning}`);
+        return;
+      }
+
+      setSuccess("Görev, telefon ve adres kaydedildi. İzin talebinde bu bilgiler otomatik dolacak.");
     } catch (err) {
       setError(err.message || "Profil kaydedilemedi.");
     } finally {
@@ -56,7 +100,7 @@ export default function ProfilSayfasi({ session, userProfile }) {
   return (
     <form className="profil-form" onSubmit={handleSubmit}>
       <p className="profil-hint">
-        Buraya kaydettiğiniz telefon ve adres, izin talebi formunda kendiliğinden dolar.
+        Buraya kaydettiğiniz görev, telefon ve adres, izin talebi formunda kendiliğinden dolar.
       </p>
 
       {adSoyad && (
@@ -69,6 +113,27 @@ export default function ProfilSayfasi({ session, userProfile }) {
       <div>
         <div className="profil-label">E-posta</div>
         <div className="profil-readonly">{session?.user?.email || "—"}</div>
+      </div>
+
+      <div>
+        <label htmlFor="profil-gorev">
+          Görevi{" "}
+          <span className="profil-count">
+            ({gorev.length}/{GOREV_MAX})
+          </span>
+        </label>
+        <input
+          id="profil-gorev"
+          type="text"
+          value={gorev}
+          onChange={(e) => {
+            setGorev(normalizeGorev(e.target.value));
+            setSuccess("");
+          }}
+          placeholder="Örn: Fırın Ustası"
+          maxLength={GOREV_MAX}
+          autoComplete="organization-title"
+        />
       </div>
 
       <div>
