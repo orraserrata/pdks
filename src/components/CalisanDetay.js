@@ -1,6 +1,7 @@
 // components/CalisanDetay.js
 
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { supabase } from "../supabaseClient";
 import { format, eachDayOfInterval, addDays } from "date-fns";
 import { tr as trLocale } from "date-fns/locale";
@@ -20,10 +21,12 @@ function CalisanDetay({ calisan, inDialog = false }) {
   const [showHataBildirimi, setShowHataBildirimi] = useState(false);
   const [selectedRecord, setSelectedRecord] = useState(null);
   const attentionIndexRef = useRef(0);
+  const [activeFaultDate, setActiveFaultDate] = useState("");
   const dayStartHour = 5; // iş günü başlangıcı
 
   useEffect(() => {
     attentionIndexRef.current = 0;
+    setActiveFaultDate("");
   }, [baslangic, bitis, calisan?.kullanici_id, calisan?.id]);
 
   useEffect(() => {
@@ -192,6 +195,7 @@ function CalisanDetay({ calisan, inDialog = false }) {
     const index = attentionIndexRef.current % attentionDays.length;
     const dateStr = attentionDays[index].dateStr;
     attentionIndexRef.current = (index + 1) % attentionDays.length;
+    setActiveFaultDate(dateStr);
     const target = document.getElementById(`gun-${dateStr}`);
     if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
   }
@@ -386,12 +390,16 @@ function CalisanDetay({ calisan, inDialog = false }) {
         <div className="calisan-total-badge">
           Toplam Süre: {toplamSure} saat
         </div>
-        {attentionDays.length > 0 && (
-          <button type="button" className="faulty-day-btn" onClick={goToFaultyDay}>
-            Hatalı güne git{attentionDays.length > 1 ? ` (${attentionDays.length})` : ""}
-          </button>
-        )}
       </div>
+      {attentionDays.length > 0 && createPortal(
+        <button type="button" className="faulty-day-btn" onClick={goToFaultyDay}>
+          Hatalı güne git
+          {attentionDays.length > 1
+            ? ` (${Math.max(attentionDays.findIndex((grup) => grup.dateStr === activeFaultDate), 0) + 1}/${attentionDays.length})`
+            : ""}
+        </button>,
+        document.body
+      )}
 
       {inDialog ? (
         <div className="calisan-gun-list">
@@ -403,6 +411,9 @@ function CalisanDetay({ calisan, inDialog = false }) {
                 : grup.needsAttention
                   ? "calisan-gun-card calisan-gun-card--single"
                   : "calisan-gun-card";
+            const cardClassWithTarget = grup.dateStr === activeFaultDate
+              ? `${cardClass} faulty-day-target`
+              : cardClass;
 
             const badgeClass = grup.isAbsent
               ? "calisan-gun-card-badge calisan-gun-card-badge--absent"
@@ -417,7 +428,7 @@ function CalisanDetay({ calisan, inDialog = false }) {
                 : `${grup.gunToplam.toFixed(2)} saat`;
 
             return (
-              <div key={grup.dateStr} id={`gun-${grup.dateStr}`} className={cardClass}>
+              <div key={grup.dateStr} id={`gun-${grup.dateStr}`} className={cardClassWithTarget}>
                 <div className="calisan-gun-card-header">
                   <div>
                     <div className="calisan-gun-card-date">{grup.gunKisa}</div>
@@ -547,11 +558,11 @@ function CalisanDetay({ calisan, inDialog = false }) {
               <tr
                 key={i}
                 id={isDayStart ? `gun-${g.tarih}` : undefined}
-                className={
+                className={`${
                   isAbsent ? "absent-row" :
                   isManualEdit ? "manual-edit-row" :
                   needsAttention ? "single-record-row" : ""
-                }
+                }${g.tarih === activeFaultDate ? " faulty-day-target" : ""}`}
                 style={{
                   borderBottom: "1px solid rgb(0, 0, 0)",
                   ...(needsAttention ? {} : {
